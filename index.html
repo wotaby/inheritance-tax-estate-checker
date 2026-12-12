@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>相続税チェッカー｜基礎控除・配偶者軽減・小規模宅地特例・2割加算の一括試算と申告要否判定</title>
+<meta name="description" content="相続税の基礎控除、法定相続分、配偶者の税額軽減、小規模宅地等の特例、2割加算を一括試算し、申告が必要かを判定する無料ツール。特例で税額0円でも申告必須になるケースも判定します。">
+<link rel="canonical" href="https://wotaby.github.io/inheritance-tax-estate-checker/">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hd">
+  <h1>相続税チェッカー</h1>
+  <p class="sub">基礎控除・配偶者軽減・小規模宅地特例・2割加算を一括試算＆申告要否を判定</p>
+  <p class="badge">参考目安（2026年12月時点）</p>
+</header>
+<main>
+  <section class="card" aria-label="プリセット">
+    <h2>クイックプリセット <span class="badge">参考目安（2026年12月時点）</span></h2>
+    <div class="presets" id="presets"></div>
+  </section>
+
+  <section class="card" aria-label="入力">
+    <h2>入力</h2>
+    <label class="chk"><input id="hasSpouse" type="checkbox"> 配偶者がいる</label>
+    <label>子の人数（養子含む・実子と養子の人数制限は簡易扱い）<input id="children" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>父母の人数（子がいない場合のみ相続人）<input id="parents" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>兄弟姉妹の人数（子・父母がいない場合のみ相続人）<input id="siblings" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>預貯金・有価証券等（円）<input id="cashSecurities" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>土地の評価額（円）<input id="landValue" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>土地の面積（㎡）<input id="landArea" type="number" inputmode="numeric" min="0" step="any"></label>
+    <label>小規模宅地等の特例（単一の宅地を選択）
+      <select id="tokureiType">
+        <option value="none">適用しない</option>
+        <option value="residential">特定居住用宅地等（330㎡・80%減）</option>
+        <option value="business">特定事業用宅地等（400㎡・80%減）</option>
+        <option value="rental">貸付事業用宅地等（200㎡・50%減）</option>
+      </select>
+    </label>
+    <label>その他の不動産（円）<input id="otherRealEstate" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>その他の財産（円）<input id="otherAssets" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>死亡保険金（相続人受取分／円）<input id="lifeInsurance" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>死亡退職金（相続人受取分／円）<input id="deathRetirement" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>生前贈与の加算額（相続開始前3年超7年以内の持ち戻し等／円）<input id="giftAddback" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>債務・葬式費用（円）<input id="debtsFuneral" type="number" inputmode="numeric" min="0" step="1"></label>
+    <label>配偶者の実際の取得割合（0〜1）<span class="hint">配偶者がいる場合のみ使用。例: 半分なら0.5</span><input id="spouseRatio" type="number" inputmode="decimal" min="0" max="1" step="any"></label>
+    <label>2割加算対象者（兄弟姉妹・甥姪・孫養子等）の取得割合（0〜1）<span class="hint">配偶者・一親等の血族以外が取得する割合</span><input id="surchargeRatio" type="number" inputmode="decimal" min="0" max="1" step="any"></label>
+    <div class="btns"><button id="resetBtn" type="button">初期値に戻す</button><button id="copyBtn" type="button">結果をコピー</button></div>
+  </section>
+
+  <section class="card result" aria-live="polite" aria-label="結果">
+    <h2>結果</h2>
+    <p id="rError" class="warn" hidden></p>
+    <div id="rBody">
+      <span id="rBadge" class="badgebar">-</span>
+      <div class="kpis">
+        <div class="kpi"><span>相続税の総額</span><b id="rTotal">-</b></div>
+        <div class="kpi"><span>課税遺産総額</span><b id="rTaxable">-</b></div>
+        <div class="kpi main"><span>最終納付税額合計（配偶者軽減・2割加算反映後）</span><b id="rFinal">-</b></div>
+      </div>
+      <div class="bars">
+        <div class="bar"><span>法定相続人の数</span><b id="tHeirs">-</b></div>
+        <div class="bar"><span>基礎控除額</span><b id="tBasic">-</b></div>
+        <div class="bar"><span>保険金・退職金の非課税枠（各）</span><b id="tNonTax">-</b></div>
+        <div class="bar"><span>小規模宅地等の特例減額額</span><b id="tRed">-</b></div>
+        <div class="bar"><span>正味遺産額（特例前）</span><b id="tNetBefore">-</b></div>
+        <div class="bar"><span>正味遺産額（特例後）</span><b id="tNet">-</b></div>
+        <div class="bar"><span>配偶者の税額軽減額</span><b id="tCredit">-</b></div>
+        <div class="bar"><span>2割加算額</span><b id="tSur">-</b></div>
+      </div>
+    </div>
+    <ul class="warn" id="warns"></ul>
+  </section>
+
+  <section class="card">
+    <h2>制度ガイド</h2>
+    <ul class="guide">
+      <li>申告期限は、相続の開始があったことを知った日の翌日から10か月以内です。</li>
+      <li>特例適用後の税額が0円でも、特例適用前の正味遺産額が基礎控除額を超える場合は申告書の提出が必要です。</li>
+      <li>配偶者の税額軽減は、未分割のまま申告期限を迎えると原則適用できません（分割見込書の添付等が必要）。</li>
+      <li>2割加算は、配偶者と一親等の血族（代襲相続の孫を含む）以外が取得した相続税額に適用されます。</li>
+    </ul>
+    <p class="note">数値は国税庁タックスアンサー（令和8年4月1日現在法令等）に基づく簡易試算です。小規模宅地等の特例は1つの宅地を選択する簡易モデルで、実際の適用要件や併用調整、未成年者控除・贈与税額控除等は反映していません。申告は税理士・税務署でご確認ください。</p>
+  </section>
+
+  <section class="card links">
+    <h2>関連リンク</h2>
+    <ul>
+      <li><a href="https://note.com/wotaby" target="_blank" rel="noopener">相続税の申告10か月チェックリストと遺産整理ガイド（note解説）</a></li>
+      <li><a href="https://www.amazon.co.jp/s?k=%E7%9B%B8%E7%B6%9A%E7%A8%8E+%E3%82%A8%E3%83%B3%E3%83%87%E3%82%A3%E3%83%B3%E3%82%B0%E3%83%8E%E3%83%BC%E3%83%88+%E7%9B%B8%E7%B6%9A+%E5%AE%9F%E5%8B%99&amp;tag=henachokoo09-22" target="_blank" rel="noopener sponsored">[PR] 相続実務書・エンディングノート（Amazon）</a></li>
+      <li><a href="../inheritance-gift-tax-checker/">生前贈与（暦年課税・相続時精算課税）チェッカー</a></li>
+    </ul>
+  </section>
+</main>
+<footer class="ft"><p>サーバー通信なし・入力内容はこの端末のブラウザ内にのみ保存されます。</p></footer>
+<script src="calc.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
